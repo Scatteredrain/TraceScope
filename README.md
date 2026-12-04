@@ -39,7 +39,3 @@ TraceScope connects source reports to supported evaluation targets through clini
 - **Axis 2 · Diagnostic cascade.** Vary the clinical information supplied for the same pathology-verified H. pylori targets to probe where errors arise along the path from visual evidence to a clinical decision.
 
 Explore the [project page](https://scatteredrain.github.io/TraceScope/) for task examples, the interactive main board, and animated diagnostic-axis visualizations.
-
-## Availability
-
-This repository currently hosts the TraceScope project page and aggregate results. Research code and benchmark data have not yet been released. The manuscript PDF is not publicly available. Release updates will be announced here.
