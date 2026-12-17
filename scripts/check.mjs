@@ -50,7 +50,9 @@ export async function check() {
   const html = await readFile(join(root, 'site/index.html'), 'utf8');
   const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map(match => match[1]);
   assert.equal(new Set(ids).size, ids.length, 'Duplicate HTML IDs');
-  assert.equal([...html.matchAll(/data-figure="/g)].length, 3, 'Expected the three primary paper figures');
+  for (const figure of ['overview', 'composition', 'construction']) assert(html.includes(`src="./assets/${figure}.webp"`), `Missing paper figure: ${figure}`);
+  assert(!/<dialog|data-figure|expand-hint/.test(html), 'Paper figures must render inline without zoom controls');
+  assert(html.includes('Zhenyu Yi<sup>1,3*</sup>') && html.includes('Huazhong University of Science and Technology'), 'Missing author block');
   assert(html.indexOf('id="results"') < html.indexOf('id="axes"'), 'Main board must precede the diagnostic axes');
   for (const match of html.matchAll(/href="#([^"\s]+)"/g)) {
     assert(ids.includes(match[1]), `Missing anchor #${match[1]}`);

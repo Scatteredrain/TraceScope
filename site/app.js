@@ -10,11 +10,6 @@ const percent = value => `${(value * 100).toFixed(1)}%`;
 
 if (publication.paper) for (const link of $$('[data-paper]')) link.href = publication.paper;
 for (const link of $$('[data-repository]')) link.href = publication.repository;
-if (publication.authors.length || publication.venue) {
-  const meta = $('#publication-meta');
-  meta.textContent = [publication.authors.join(' · '), publication.venue].filter(Boolean).join(' / ');
-  meta.hidden = false;
-}
 if (publication.dataset) {
   const link = $('#dataset-link');
   link.href = publication.dataset;
@@ -42,36 +37,6 @@ document.addEventListener('keydown', event => {
     menu.focus();
   }
 });
-
-const dialog = $('#figure-dialog');
-let figureZoom = 1;
-function setFigureZoom(value) {
-  figureZoom = Math.max(.5, Math.min(3, value));
-  const image = $('#dialog-image');
-  image.style.width = `${figureZoom * 100}%`;
-  image.style.maxWidth = 'none';
-  $('#zoom-level').textContent = `${Math.round(figureZoom * 100)}%`;
-  $('#zoom-out').disabled = figureZoom <= .5;
-  $('#zoom-in').disabled = figureZoom >= 3;
-}
-function showFigure(src, title, evidenceOnly = false) {
-  $('#dialog-image').src = src;
-  $('#dialog-image').alt = title;
-  $('#figure-dialog-title').textContent = title;
-  $('.dialog-image-wrap').classList.toggle('evidence-only', evidenceOnly);
-  dialog.showModal();
-  setFigureZoom(window.innerWidth < 681 && !evidenceOnly ? 2 : 1);
-  dialog.scrollTop = 0;
-  $('.dialog-image-wrap').scrollLeft = 0;
-  document.documentElement.style.overflow = 'hidden';
-}
-$('#zoom-out').addEventListener('click', () => setFigureZoom(figureZoom - .5));
-$('#zoom-in').addEventListener('click', () => setFigureZoom(figureZoom + .5));
-$('#zoom-fit').addEventListener('click', () => setFigureZoom(1));
-$('#close-dialog').addEventListener('click', () => dialog.close());
-dialog.addEventListener('close', () => { document.documentElement.style.overflow = ''; });
-dialog.addEventListener('click', event => { if (event.target === dialog) dialog.close(); });
-for (const button of $$('[data-figure]')) button.addEventListener('click', () => showFigure(button.dataset.figure, button.dataset.caption));
 
 function tabKeyboard(container) {
   container.addEventListener('keydown', event => {
@@ -134,6 +99,18 @@ async function initialize() {
     $('#reveal-answer').setAttribute('aria-expanded', 'false');
     $('#reveal-answer').innerHTML = 'Reveal reference <span aria-hidden="true">↗</span>';
     $('#example-metric').textContent = task.metric;
+    setResponses(false);
+  }
+  function setResponses(open) {
+    const task = data.tasks[selectedTask];
+    const image = $('#model-responses');
+    if (open) {
+      image.src = `./${task.example}`;
+      image.alt = `${task.id} · Paper example and model responses`;
+    }
+    image.hidden = !open;
+    $('#full-example').setAttribute('aria-expanded', String(open));
+    $('#full-example').innerHTML = `${open ? 'Hide model responses' : 'View model responses'} <span aria-hidden="true">${open ? '−' : '↓'}</span>`;
   }
   $('#reveal-answer').addEventListener('click', () => {
     const open = $('#reference-answer').hidden;
@@ -141,14 +118,7 @@ async function initialize() {
     $('#reveal-answer').setAttribute('aria-expanded', String(open));
     $('#reveal-answer').innerHTML = `${open ? 'Hide reference' : 'Reveal reference'} <span aria-hidden="true">${open ? '−' : '↗'}</span>`;
   });
-  $('#expand-evidence').addEventListener('click', () => {
-    const task = data.tasks[selectedTask];
-    showFigure(`./${task.image}`, `${task.id} · ${task.caption}`, true);
-  });
-  $('#full-example').addEventListener('click', () => {
-    const task = data.tasks[selectedTask];
-    showFigure(`./${task.example}`, `${task.id} · Paper example and model responses`);
-  });
+  $('#full-example').addEventListener('click', () => setResponses($('#model-responses').hidden));
   renderExample(selectedTask);
 
   const axes = {

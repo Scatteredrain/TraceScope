@@ -66,16 +66,15 @@ def main() -> None:
             cells = page.locator('#results-body tr').nth(position).locator('td')
             assert cells.all_text_contents() == [f'{score:.3f}' for score in model['scores']]
         results.append('Main board open by default: all six task groups, 22 models and 418 numerical cells; task-balanced overall order verified independently')
+        assert page.locator('dialog, .paper-image, .expand-hint').count() == 0
         for figure in ['overview', 'composition', 'construction']:
-            page.locator(f'[data-figure="./assets/{figure}.webp"]').click()
-            page.locator('#dialog-image').evaluate('image => image.decode()')
-            assert figure in page.locator('#dialog-image').get_attribute('src')
-            page.locator('#zoom-in').click()
-            assert page.locator('#zoom-level').inner_text() == '150%'
-            page.locator('#zoom-fit').click()
-            assert page.locator('#zoom-level').inner_text() == '100%'
-            page.locator('#close-dialog').click()
-        results.append('Paper Figures 1, 2 and 3 load and support zoom, fit and close')
+            image = page.locator(f'.research-figure > img[src="./assets/{figure}.webp"]')
+            image.scroll_into_view_if_needed()
+            image.evaluate('image => image.decode()')
+            assert image.evaluate('image => image.naturalWidth > 0 && getComputedStyle(image.parentElement).borderStyle === "none"')
+        assert page.locator('.author-list .author').count() == 12
+        assert page.locator('.affiliation-list > span').count() == 7
+        results.append('Authors and affiliations render; paper Figures 1, 2 and 3 load inline without frames or zoom controls')
 
         page.locator("#explore > summary").click()
         for i, task in enumerate(data["tasks"]):
@@ -88,15 +87,15 @@ def main() -> None:
         page.locator("#example-tab-0").focus()
         page.locator("#example-tab-0").press("ArrowRight")
         assert page.locator("#example-tab-1").get_attribute("aria-selected") == "true"
-        page.locator("#expand-evidence").click()
-        assert page.locator("#figure-dialog").is_visible()
-        page.keyboard.press("Escape")
-        assert page.locator("#figure-dialog").is_hidden()
+        assert page.locator("#model-responses").is_hidden()
         page.locator("#full-example").click()
-        page.locator("#dialog-image").evaluate("image => image.decode()")
-        assert "task-2-example" in page.locator("#dialog-image").get_attribute("src")
-        page.locator("#close-dialog").click()
-        results.append("All six task examples, reference reset/reveal, arrow keys, image dialogs and Escape")
+        page.locator("#model-responses").evaluate("image => image.decode()")
+        assert "task-2-example" in page.locator("#model-responses").get_attribute("src")
+        assert page.locator("#full-example").get_attribute("aria-expanded") == "true"
+        page.locator("#example-tab-2").click()
+        assert page.locator("#model-responses").is_hidden()
+        page.locator("#example-tab-1").click()
+        results.append("All six task examples, reference reset/reveal, arrow keys and inline model responses")
 
         assert page.locator('.evidence-model-trace').count() == 9
         assert page.locator('.evidence-chart-condition').count() == 5
